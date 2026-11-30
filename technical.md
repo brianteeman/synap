@@ -2,7 +2,7 @@
 
 ## Project overview
 
-This repository documents a proposed integration between **Joomla**, the **Joomla Identity portal**, **RSForm!Pro**, **Stripe** and the **Synap examination platform**, with **Holopin** providing digital certification badges.
+This repository documents a proposed integration between **Joomla**, the **Joomla Identity portal**, **J2Commerce**, **Stripe** and the **Synap examination platform**, with **Holopin** providing digital certification badges.
 
 The aim is to let individuals authenticate on the Joomla website using the Joomla Identity portal, purchase or redeem access to an examination, receive a personal link to take the examination in Synap, and receive an email from Joomla when their result is available. Employers and organisations will also be able to purchase examination credits in bulk and distribute individual-use vouchers to their staff or members.
 
@@ -16,7 +16,7 @@ This is a proposed workflow and technical plan. It is not a description of a com
 | --- | --- |
 | Joomla | Orchestrates the workflow, integrates with the Joomla Identity portal, stores registrations and results, manages organisation voucher allocations, and sends candidate emails. |
 | Joomla Identity portal | Provides the candidate's Joomla identity and authentication. Its available profile information, including the candidate's avatar where permitted, can be used by the Joomla website. |
-| RSForm!Pro | Collects purchase details and the selected examination language, and presents individual, organisation and retake purchase forms. |
+| J2Commerce | Manages examination products, the shopping and checkout process, orders, pricing, coupons and the purchase details needed by the integration, including the selected examination language. |
 | Stripe | Processes the payment and provides server-side confirmation of its status. |
 | Synap | Manages candidates, examination attempts, random question selection, examination delivery and results. |
 | Holopin | Issues a verifiable digital badge when a candidate passes. Joomla obtains and includes the individual claim link in the success email. |
@@ -36,14 +36,14 @@ Joomla should associate its local certification records with a stable Identity a
 
 ## End-to-end workflow
 
-The flowchart below shows the individual purchase journey, including the separate submission, proctoring-review and result-release stages. Organisation purchases follow a separate bulk-purchase route: the organisation buys a quantity of exam credits, receives individual-use 100% discount vouchers, and distributes them to its staff or members. Each individual then signs in through Joomla Identity, redeems a voucher through the normal Joomla purchase form and receives their own exam registration. A submitted attempt is not necessarily a final result. If Synap flags an attempt for proctoring review, Joomla records the pending review, tells the candidate that their result will be sent within one day, and notifies the Joomla administrators. Joomla only processes a pass or fail after Synap releases the result. The retake route returns to the same purchase process: RSForm!Pro applies the retake price, while Synap receives a new registration for the selected language examination.
+The flowchart below shows the individual purchase journey, including the separate submission, proctoring-review and result-release stages. Organisation purchases follow a separate bulk-purchase route: the organisation buys a quantity of exam credits, receives individual-use 100% discount vouchers, and distributes them to its staff or members. Each individual then signs in through Joomla Identity, redeems a voucher through the normal Joomla purchase form and receives their own exam registration. A submitted attempt is not necessarily a final result. If Synap flags an attempt for proctoring review, Joomla records the pending review, tells the candidate that their result will be sent within one day, and notifies the Joomla administrators. Joomla only processes a pass or fail after Synap releases the result. The retake route returns to the same purchase process: J2Commerce applies the retake price, while Synap receives a new registration for the selected language examination.
 
 ```mermaid
 flowchart TD
-    A["Candidate visits Joomla website and signs in with Joomla Identity"] --> B["RSForm!Pro: choose exam language and purchase or redeem voucher"]
+    A["Candidate visits Joomla website and signs in with Joomla Identity"] --> B["J2Commerce: choose exam language and purchase or redeem voucher"]
     B --> C{"Purchase type?"}
-    C -->|"Individual purchase"| D["RSForm!Pro applies full fee"]
-    C -->|"Retake purchase"| E["RSForm!Pro applies retake discount"]
+    C -->|"Individual purchase"| D["J2Commerce applies full fee"]
+    C -->|"Retake purchase"| E["J2Commerce applies retake discount"]
     C -->|"Organisation voucher"| F["Validate and redeem 100% voucher"]
     D --> G["Stripe processes payment"]
     E --> G
@@ -80,7 +80,7 @@ flowchart TD
     AH -->|"No"| AJ["Keep record private; no public profile"]
     AI --> AK["Public can verify certification using permanent Joomla URL"]
     AC -->|"No"| AL["Joomla sends failure email with retake discount"]
-    AL --> AM["Candidate returns to RSForm!Pro and purchases retake"]
+    AL --> AM["Candidate returns to J2Commerce and purchases retake"]
     AM --> B
     AF --> AN["Candidate may claim and share Holopin badge"]
     AN --> AO["Holopin badge can link to Joomla verification profile"]
@@ -92,7 +92,7 @@ flowchart TD
 
 ## Examination languages
 
-There are **six completely separate examinations in Synap**, one for each language. The candidate chooses their examination language in the RSForm!Pro form.
+There are **six completely separate examinations in Synap**, one for each language. The candidate chooses their examination language as part of the J2Commerce purchase and checkout process.
 
 Joomla must use that submitted selection to choose the corresponding Synap examination. The language must be stored with the registration and used throughout the lifecycle of that purchase. It must not be inferred from the candidate's browser, Joomla's default language or email address.
 
@@ -113,7 +113,7 @@ The table deliberately uses placeholders until the Synap examination IDs are con
 
 1. The candidate signs in to the Joomla website using the Joomla Identity portal.
 2. Joomla obtains the candidate's stable Identity account reference and the profile details made available by the portal, including the avatar where supported and permitted.
-3. The candidate opens the examination purchase form. RSForm!Pro presents the available examination languages and the individual purchase options.
+3. The candidate selects the examination product and language through the J2Commerce shopping and checkout process. The integration records the selected language with the order.
 4. The candidate pays the examination fee using Stripe.
 5. Joomla waits for reliable server-side confirmation that the payment succeeded. A browser redirect or return to a thank-you page is not sufficient proof of payment.
 6. Once payment is confirmed, Joomla creates a registration record linked to the Identity account and selects the Synap examination ID mapped to the chosen language.
@@ -130,7 +130,7 @@ An employer, organisation or other group should be able to purchase multiple exa
 The proposed workflow is:
 
 1. An organisation representative opens the organisation purchase form on the Joomla website and provides the organisation and purchaser details, together with the number of examination places required.
-2. RSForm!Pro calculates the total price for the requested quantity and Stripe processes the payment.
+2. J2Commerce calculates the total price for the requested quantity and creates the order; Stripe processes the payment.
 3. Joomla confirms the payment server-to-server and creates an organisation purchase record with the quantity purchased.
 4. Joomla generates that number of **unique, 100% discount vouchers**, with each voucher redeemable for one examination purchase. The vouchers are associated with the organisation purchase and are delivered to the purchaser for distribution to staff or members.
 5. The organisation distributes one voucher to each intended candidate. Joomla does not need to create Synap accounts or examination attempts for the organisation's entire list of staff at this stage.
@@ -149,7 +149,7 @@ Joomla must, of course, retain the organisation purchase and voucher records int
 
 ## Candidate password and account-access workflow
 
-**Agreed decision:** Joomla will generate a password for each candidate's Synap account and send it to the candidate together with their unique, personalised exam link. This is the selected approach for the integration; we are not asking candidates to choose a password in RSForm!Pro or relying on a password-setup/reset link.
+**Agreed decision:** Joomla will generate a password for each candidate's Synap account and send it to the candidate together with their unique, personalised exam link. This is the selected approach for the integration; candidates will not choose a Synap password during J2Commerce checkout and the workflow will not rely on a password-setup/reset link.
 
 The password must meet the password policy enforced by Synap. During the previous API testing, Synap rejected a password that did not contain the required character classes. The observed policy required:
 
@@ -292,15 +292,15 @@ The result and email status should be stored so that an email can be retried aft
 
 ## Retakes and discounted fees
 
-Retakes are a **Joomla and RSForm!Pro pricing matter only**. Synap does not need to know that a candidate is taking a retake.
+Retakes are a **Joomla and J2Commerce pricing matter only**. Synap does not need to know that a candidate is taking a retake.
 
 The retake process is:
 
 1. The candidate fails an attempt.
 2. Joomla sends the failure email, including a discount code or retake purchase instructions.
-3. The candidate returns to the Joomla website and purchases a retake through RSForm!Pro.
+3. The candidate returns to the Joomla website and purchases a retake through J2Commerce checkout.
 4. The candidate selects the language of the examination they want to take.
-5. RSForm!Pro applies the retake price/discount and Stripe processes the payment.
+5. J2Commerce applies the retake price/discount and Stripe processes the payment.
 6. After confirmed payment, Joomla creates a new registration and requests a new attempt against the Synap examination for the language selected.
 7. Joomla sends a new candidate-specific examination link.
 
@@ -308,7 +308,7 @@ The retake discount must be validated and applied server-side. A price or discou
 
 Joomla may record whether a purchase was an initial purchase or a discounted retake for financial and administrative reporting. That information must not alter the Synap API request or examination allocation behaviour.
 
-The language selected on the retake purchase determines which of the six Synap examinations is allocated. If the business rules later require retakes to be restricted to the language of the failed attempt, that restriction should be enforced in Joomla/RSForm!Pro, not in Synap.
+The language selected during J2Commerce checkout determines which of the six Synap examinations is allocated. If the business rules later require retakes to be restricted to the language of the failed attempt, that restriction should be enforced in Joomla/J2Commerce, not in Synap.
 
 ## Joomla data and administration
 
@@ -332,7 +332,7 @@ At a minimum, the data model should capture:
 - Stable Joomla Identity account identifier
 - Candidate name, email address and profile/avatar reference where available
 - Selected examination language
-- RSForm!Pro submission reference
+- J2Commerce order reference
 - Stripe payment/session/transaction reference
 - Payment status and amount/currency
 - Purchase type for reporting (initial or retake, if available)
@@ -393,7 +393,7 @@ An administrator view should make it possible to find a candidate and see their 
 2. **Build a standalone API test.** Authenticate, retrieve the six examinations, find or create a test candidate, create a fresh attempt and obtain its candidate-specific link.
 3. **Verify submission and result-release notifications.** Configure the `Exam Attempt Submitted` and `Exam Attempt Released` webhooks with HTTP Basic Authentication. The event names and payload shapes have been verified in live tests; production delivery, retry behaviour and end-to-end handling must still be tested.
 4. **Implement the Joomla integration.** Add configuration for the six language-to-examination mappings, registration/attempt storage, API service and webhook endpoint.
-5. **Integrate RSForm!Pro and Stripe.** Connect confirmed individual payments to registration and attempt allocation. Add organisation bulk purchases, voucher generation and single-use voucher redemption. Keep individual, retake and organisation pricing in the Joomla/RSForm!Pro payment workflow.
+5. **Integrate J2Commerce and Stripe.** Connect confirmed individual payments to registration and attempt allocation. Add organisation bulk purchases, voucher generation and single-use voucher redemption. Manage individual, retake and organisation products, pricing and coupons through J2Commerce, with Stripe processing the payments.
 6. **Integrate Holopin.** Configure the regular badge/sticker ID and API credentials, issue a badge after a final pass, and verify that Joomla receives and stores the unique claim URL.
 7. **Implement Joomla emails.** Add access, congratulations and failure/retake templates, with language-aware content as required. Include the Holopin claim link and suggested social-sharing text in the success email.
 8. **Build the public certified-user directory.** Add candidate consent, searchable public listings and individual verification pages using Joomla's verified pass records.
@@ -410,7 +410,7 @@ An administrator view should make it possible to find a candidate and see their 
 - What are Synap's webhook retry policy, timeout expectations and delivery guarantees? Are there any additional recommended controls beyond HTTP Basic Authentication?
 - Does Synap always send a submission notification before a result-release notification, including when no proctoring review is required?
 - Which Synap administrator roles and actions are required to review a proctoring flag, finalise marks and release results?
-- Which RSForm!Pro payment-confirmation hook/event is appropriate for the installed version and Stripe integration?
+- Which J2Commerce order/payment event or hook should the integration use, and how should it verify the associated Stripe payment is confirmed for the installed versions?
 - What organisation purchase quantities, pricing tiers, voucher expiry rules and permitted examination types should be supported?
 - What should the voucher download contain and how should the download be delivered immediately after confirmed payment? The organisation has no ongoing account, dashboard or post-purchase access.
 - Should retake eligibility be restricted to the language of the failed attempt, or may the candidate choose any of the six languages when purchasing again?
@@ -422,7 +422,7 @@ An administrator view should make it possible to find a candidate and see their 
 
 ## Scope boundary
 
-This project integrates Joomla with RSForm!Pro, Stripe, Synap and Holopin. It does not implement examination content, question randomisation or marking; those remain Synap responsibilities. Stripe processes payments, RSForm!Pro manages the purchase form, Holopin issues the digital badge, and Joomla coordinates the workflow, emails and public certification directory.
+This project integrates Joomla with J2Commerce, Stripe, Synap and Holopin. It does not implement examination content, question randomisation or marking; those remain Synap responsibilities. J2Commerce manages products, checkout, orders, pricing and coupons; Stripe processes payments; Holopin issues the digital badge, and Joomla coordinates the workflow, emails and public certification directory.
 
 
 ## Verified Synap API and webhook findings
