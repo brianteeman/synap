@@ -405,7 +405,7 @@ An administrator view should make it possible to find a candidate and see their 
 - Which Joomla Identity integration/claims are available to the site, including the stable account identifier and avatar/profile fields?
 - Which six languages are offered, and what are their corresponding Synap examination IDs?
 - Does the Synap account have access to the required API version, candidate management, attempt creation and webhooks?
-- Which exact API operation creates a fresh attempt and returns a new candidate-specific examination link?
+- Does the candidate registration POST response include the generated attempt details needed to construct the candidate-specific examination link, as Synap has advised, or is a follow-up GET required? This advice has not yet been verified in a test.
 - What is the current password policy enforced by the production Synap portal, including minimum length and required character classes, so Joomla's password generator can enforce it exactly?
 - Does Synap apply the random-question configuration independently to every attempt created through the API?
 - What are Synap's webhook retry policy, timeout expectations and delivery guarantees? Are there any additional recommended controls beyond HTTP Basic Authentication?
@@ -437,9 +437,10 @@ The following findings were verified against the live Synap v3 API and webhook c
 - `GET /portals/current` and `GET /exam-v-2s` returned successfully.
 - `POST /user-registrations` created a candidate when supplied with the required name, email address, password, locale, external ID and user-group relationship. The optional `registrationSource` attribute was omitted; Synap support confirmed that it defaults to generated.
 - The registration request used `welcomeEmailDisabled: true` so candidate communication remains under Joomla's control.
-- The registration response did not consistently include a `generatedAttempt` relationship, even though an attempt was created. Do not rely on that relationship being present.
+- In the earlier group-based test, the registration response did not consistently include a `generatedAttempt` relationship, even though an attempt was created. This is a historical observation from the old flow.
+- Synap has since advised that a separate GET should not be necessary and that the information needed to identify the generated exam attempt should be available in the candidate registration POST response. This advice has not yet been verified by us. Inspect and test the response for the revised registration flow before deciding whether a follow-up GET is needed.
 - Adding the candidate to the relevant student user group caused Synap to generate an attempt automatically. The attempt's registration method was `userGroup`.
-- Attempts can be located with `GET /attempts?filter={"owner":"<synapUserId>"}` and retrieved individually with `GET /attempts/{attemptId}`. An unfiltered `GET /attempts?filter={}` returned a validation error because the owner filter was required in this test.
+- In the earlier group-based test, attempts could be located with `GET /attempts?filter={"owner":"<synapUserId>"}` and retrieved individually with `GET /attempts/{attemptId}`. An unfiltered `GET /attempts?filter={}` returned a validation error because the owner filter was required in this test. This remains a tested fallback/reference for that earlier flow; it does not establish that the revised direct-registration workflow needs a GET request.
 - The candidate-specific exam URL observed and successfully opened in a browser was `https://<portal-host>/exam-hall/{attemptId}`. The portal host and attempt ID must be taken from the configured account and API response; do not hard-code the test portal or attempt.
 - The password policy rejected a test password that did not include the required character classes. The observed policy required at least eight characters, including uppercase, lowercase and a digit. The agreed candidate-access approach is for Joomla to generate a unique password for each candidate and email it with the candidate's unique exam link. Confirm the production account's current policy and make the generator enforce it rather than relying solely on the observed test requirements.
 
