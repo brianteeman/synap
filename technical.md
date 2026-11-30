@@ -21,7 +21,7 @@ This is a proposed workflow and technical plan. It is not a description of a com
 | Synap | Manages candidates, examination attempts, random question selection, examination delivery and results. |
 | Holopin | Issues a verifiable digital badge when a candidate passes. Joomla obtains and includes the individual claim link in the success email. |
 
-The integration should keep the candidate-facing purchase, account experience and email communication on the Joomla website. Candidates use the Joomla Identity portal rather than creating a separate Joomla-site username and password. Joomla can use profile information made available by Identity, including the user's avatar, subject to the portal's supported integration and permissions. This does not yet establish single sign-on to Synap: Synap account authentication and passwordless exam access remain subject to Synap's response. Synap should be used as the examination platform, rather than as the system responsible for payment or candidate email communication.
+The integration should keep the candidate-facing purchase, account experience and email communication on the Joomla website. Candidates use the Joomla Identity portal rather than creating a separate Joomla-site username and password. Joomla can use profile information made available by Identity, including the user's avatar, subject to the portal's supported integration and permissions. Joomla will also generate a password for the candidate's Synap account and email it to them together with their unique exam link. Synap should be used as the examination platform, rather than as the system responsible for payment or candidate email communication.
 
 ## Joomla Identity and candidate profile
 
@@ -29,7 +29,7 @@ Candidates will use the **Joomla Identity portal** to authenticate to the Joomla
 
 Where the Identity portal makes profile attributes available to the integration, Joomla should use them to populate the candidate's profile and registration details. This includes the candidate's avatar, so that the same identity and profile presentation can be used across the certification website and directory. The implementation must respect the Identity portal's available API/claims, permissions and profile-sharing rules; it must not assume that every profile field is available.
 
-The Joomla Identity login is the authentication mechanism for the Joomla website. It does **not** automatically mean that the candidate is also authenticated to Synap. The current Synap test workflow still requires the candidate to sign in to Synap before opening the personalised exam link. A passwordless Synap exam link or another supported single-sign-on arrangement is being discussed with Synap. Until that is confirmed, the Joomla and Synap authentication steps must be treated as separate.
+The Joomla Identity login is the authentication mechanism for the Joomla website. It does **not** automatically mean that the candidate is also authenticated to Synap. The candidate's Joomla Identity login does not automatically authenticate them to Synap. The agreed approach is to create a Synap password for each candidate and provide that password together with the candidate's unique exam link. Joomla and Synap authentication therefore remain separate.
 
 Joomla should associate its local certification records with a stable Identity account identifier, rather than relying on an email address as the only key. Email addresses and profile attributes may change; the stable identity reference is needed to connect purchases, voucher redemptions, exam attempts and certification records to the same person.
 
@@ -398,7 +398,7 @@ An administrator view should make it possible to find a candidate and see their 
 - **Review notification idempotency:** Duplicate submission webhooks must not create duplicate pending-review records or send duplicate candidate acknowledgement/admin notifications.
 - **Result release:** Treat submission, proctor approval, marking finalisation and result release as distinct states. Only process the final outcome when the retrieved attempt reports `resultsStatus: released`.
 - **Credentials:** Keep Synap and Stripe secrets on the server, outside public assets and source control. Use least-privilege credentials where supported.
-- **Candidate passwords:** Prefer a Synap-supported one-time password-setup flow. Do not collect candidate passwords in RSForm!Pro unless the submission storage, notifications, logs and exports can be proven not to retain them. Never email a working password as the default approach.
+- **Candidate passwords:** Joomla generates a strong, unique password for each Synap candidate and emails it to the candidate together with their unique exam link. The generated password must satisfy the current password policy enforced by the Synap portal. The previous API test observed a minimum of eight characters, including uppercase, lowercase and a digit; confirm the production policy and enforce all current requirements in the generator. Do not reuse passwords between candidates, include passwords in logs, or retain plaintext passwords in Joomla records after they have been sent.
 - **Data protection:** Store only the candidate and examination data needed for the service, restrict administrator access and define appropriate retention periods. Obtain and record explicit consent before publishing personal details in the public certified-user directory; provide a process for correcting or removing public profile information where appropriate.
 - **Public/private separation:** Never expose email addresses, payment data, internal identifiers, examination scores or Holopin claim URLs in public directory pages or public APIs.
 - **Holopin issuance:** Issue a badge only for a final passing result, store the returned coupon/claim reference securely, and prevent duplicate issuance when events are retried.
@@ -423,7 +423,7 @@ An administrator view should make it possible to find a candidate and see their 
 - Which six languages are offered, and what are their corresponding Synap examination IDs?
 - Does the Synap account have access to the required API version, candidate management, attempt creation and webhooks?
 - Which exact API operation creates a fresh attempt and returns a new candidate-specific examination link?
-- What is the supported password-setup process for a candidate created through the API? Can the v3 API generate or return a one-time password-setup/reset URL without Synap sending its own email, so Joomla can send the link? What are the endpoint, permissions, expiry and single-use rules?
+- What is the current password policy enforced by the production Synap portal, including minimum length and required character classes, so Joomla's password generator can enforce it exactly?
 - Does Synap apply the random-question configuration independently to every attempt created through the API?
 - What are Synap's webhook retry policy, timeout expectations and delivery guarantees? Are there any additional recommended controls beyond HTTP Basic Authentication?
 - Does Synap always send a submission notification before a result-release notification, including when no proctoring review is required?
@@ -458,7 +458,7 @@ The following findings were verified against the live Synap v3 API and webhook c
 - Adding the candidate to the relevant student user group caused Synap to generate an attempt automatically. The attempt's registration method was `userGroup`.
 - Attempts can be located with `GET /attempts?filter={"owner":"<synapUserId>"}` and retrieved individually with `GET /attempts/{attemptId}`. An unfiltered `GET /attempts?filter={}` returned a validation error because the owner filter was required in this test.
 - The candidate-specific exam URL observed and successfully opened in a browser was `https://<portal-host>/exam-hall/{attemptId}`. The portal host and attempt ID must be taken from the configured account and API response; do not hard-code the test portal or attempt.
-- The password policy rejected a test password that did not include the required character classes. The observed policy required at least eight characters, including uppercase, lowercase and a digit. Confirm the production account's policy rather than relying on this test value.
+- The password policy rejected a test password that did not include the required character classes. The observed policy required at least eight characters, including uppercase, lowercase and a digit. The agreed candidate-access approach is for Joomla to generate a unique password for each candidate and email it with the candidate's unique exam link. Confirm the production account's current policy and make the generator enforce it rather than relying solely on the observed test requirements.
 
 ### Webhook configuration and receiver
 
