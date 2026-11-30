@@ -166,6 +166,22 @@ The password is a credential, so handle it carefully: do not include it in appli
 
 The earlier API test used `welcomeEmailDisabled: true` so that candidate communications could be handled by Joomla. Confirm whether that setting applies to the account-creation request used alongside direct exam enrolment, and ensure Synap does not send a duplicate welcome email.
 
+## Synap question bank and dynamic exam configuration
+
+The recommended approach is to keep the source question bank separate from the Dynamic Exam that candidates will take. The source Test holds the full pool of potential questions; the Dynamic Exam defines how questions are selected from that pool for each section of an exam.
+
+1. **Create a source Test.** Create a Test in Synap and upload all the questions that may be used in the examination. Do not create Sections in this Test. It is intended to act as the question bank, rather than define the structure of the candidate's exam.
+
+2. **Tag the questions.** Assign tags to each question according to its subject or topic area. These tags provide the semantic grouping that will later be used to select questions for the exam. For example, questions can be tagged `APIs`, `Accessibility`, `Content Management` or `Security`.
+
+3. **Create the Exam.** Create the examination and, when prompted for its type and structure, select **Dynamic** and enable **Sections**. Select the source Test created in step 1 as the source of questions.
+
+4. **Configure the sections and selection rules.** Synap creates the exam structure and copies the source questions into the exam's question pool. Configure the filters and weightings for each section, using the question tags to determine which questions are eligible and how many should be selected.
+
+For example, Section 1 could be configured to select 10 questions tagged `APIs`. Other sections can select a specified number of questions from their own topic tags.
+
+The important distinction is that **Sections are not needed in the source Test**. Use tags to classify questions in the question bank, then use Sections in the Dynamic Exam to define the structure and question-selection rules for the candidate's exam.
+
 ## Examination attempts and random questions
 
 Synap is configured to generate a random set of questions for each examination attempt.
