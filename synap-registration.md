@@ -81,17 +81,26 @@ Generate a strong, unpredictable password for each candidate. Do not use a fixed
 
 The previous registration test used `welcomeEmailDisabled: true` to keep candidate communication under Joomla's control. Whether this property is relevant to the direct-enrolment flow depends on how the candidate account is created. Synap's own welcome email should not duplicate the Joomla email; confirm the applicable setting when the account-creation request is tested.
 
-## 4. Retrieve the exam attempt and construct the exam link
+## 4. Obtain the exam attempt details and construct the exam link
 
-The previous group-based registration response did not reliably include the generated attempt ID. In that approach, the attempt was retrieved using:
+Synap has advised that a separate GET request should not be necessary to retrieve the generated exam attempt. Their guidance is that the information Joomla needs should be included in the response to the candidate registration POST.
+
+**This has not yet been verified by us.** The response must be inspected during the next API test to confirm exactly which fields are returned, whether the attempt ID is included, and whether the response also provides any other information needed to construct the candidate's unique exam link.
+
+The previous group-based test did use a follow-up request to locate the attempt:
 
 ```http
 GET https://api.synap.ac/v3/attempts?filter={"owner":"SYNAP_USER_ID"}
 ```
 
-That behaviour was tested for attempts created through user-group assignment. It must not automatically be assumed to be the correct lookup process for direct exam enrolments.
+That was the observed behaviour of the earlier test flow. It does not prove that the GET request is required for the revised direct-registration approach. Do not build the new workflow around this GET unless testing shows that the registration POST response does not contain the required attempt details.
 
-For the new approach, confirm whether the direct enrolment response contains the attempt ID, whether the enrolment resource exposes a relationship to the attempt, or whether another API request is required to retrieve it. The retrieval method must be tested with a direct enrolment before it is documented as verified.
+During verification, record the complete relevant response structure (redacting personal data and credentials) and confirm:
+
+- Whether the response includes the generated attempt ID.
+- Whether the response includes the exam or enrolment identifiers Joomla needs to associate the attempt with the selected language and registration.
+- Whether the unique exam link can be constructed from the response data.
+- Whether a follow-up GET is genuinely required for any missing information.
 
 Once the attempt ID is available, the personalised exam URL can be constructed using the portal's configured exam-hall URL pattern. The previously tested pattern was:
 
@@ -136,11 +145,17 @@ POST /v3/exam-enrolments
                   | Directly enrol candidate
                   | against the selected exam
                   v
-Receive enrolment response
+Receive registration/enrolment POST response
                   |
                   v
-Obtain attempt ID
-(response or confirmed follow-up API request)
+Extract attempt details from response
+                  |
+                  | Synap says a separate GET should
+                  | not be needed; this is unverified
+                  |
+                  v
+Use follow-up GET only if testing proves
+the POST response is insufficient
                   |
                   v
 Construct personalised exam URL
@@ -149,7 +164,7 @@ Construct personalised exam URL
 Joomla emails candidate exam access details
 ```
 
-The account-creation step and the exact attempt-retrieval step remain subject to confirmation from Synap and successful testing of the direct-enrolment flow.
+Synap has advised that the candidate registration POST response should contain the attempt information Joomla needs, without a separate GET request. This has not yet been verified. The account-creation flow, response fields and whether any follow-up GET is required must be confirmed by testing.
 
 ## 7. Current registration implementation decision
 
@@ -159,13 +174,13 @@ The agreed approach is now:
 2. Joomla determines the Synap examination from the language selected by the candidate.
 3. Joomla creates or identifies the candidate's Synap account, using the account-creation method confirmed by Synap.
 4. Joomla registers the candidate directly for the selected exam using `POST /v3/exam-enrolments`.
-5. Joomla obtains the relevant attempt ID from the direct-enrolment response or a confirmed follow-up API request.
+5. Joomla reads the attempt details from the candidate registration POST response, as advised by Synap. This is not yet verified; use a follow-up GET only if testing demonstrates that required information is missing.
 6. Joomla constructs the candidate-specific exam URL.
 7. Joomla sends the candidate the exam access instructions.
 
 **The previous method of assigning the candidate to a student user group is no longer the agreed approach.** Do not use a `userGroups` relationship to allocate the exam.
 
-The following points remain to be verified before implementation: exact request schema, candidate creation requirements, response structure, attempt retrieval, duplicate-enrolment handling, the production Synap password policy and the account-creation setting that suppresses Synap's own welcome email.
+The following points remain to be verified before implementation: exact request schema, candidate creation requirements, whether the registration POST response contains all required attempt details (as advised by Synap), duplicate-enrolment handling, the production Synap password policy and the account-creation setting that suppresses Synap's own welcome email.
 
 ## 8. Monitor exam results using webhooks
 
