@@ -40,7 +40,7 @@ All candidate communications will be handled by Joomla rather than Synap.
 
 The examination takes place on [joomla.synap.ca](https://joomla.synap.ca), using a branded experience designed specifically for Joomla certification.
 
-Each exam consists of 60 questions selected from a question bank of more than 150 questions.
+Each exam consists of 60 questions selected from a question bank of more than 250 questions.
 
 The examination will be available in six languages:
 
