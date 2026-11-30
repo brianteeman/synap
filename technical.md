@@ -381,7 +381,7 @@ An administrator view should make it possible to find a candidate and see their 
 - **Review notification idempotency:** Duplicate submission webhooks must not create duplicate pending-review records or send duplicate candidate acknowledgement/admin notifications.
 - **Result release:** Treat submission, proctor approval, marking finalisation and result release as distinct states. Only process the final outcome when the retrieved attempt reports `resultsStatus: released`.
 - **Credentials:** Keep Synap and Stripe secrets on the server, outside public assets and source control. Use least-privilege credentials where supported.
-- **Candidate passwords:** Joomla generates a strong, unique password for each Synap candidate and emails it to the candidate together with their unique exam link. The generated password must satisfy the current password policy enforced by the Synap portal. The previous API test observed a minimum of eight characters, including uppercase, lowercase and a digit; confirm the production policy and enforce all current requirements in the generator. Do not reuse passwords between candidates, include passwords in logs, or retain plaintext passwords in Joomla records after they have been sent.
+- **Candidate passwords:** Joomla generates a strong, unique password for each Synap candidate and emails it to the candidate together with their unique exam link. The generated password must satisfy Synap's confirmed password policy: a minimum of eight characters, including at least one uppercase letter, one lowercase letter and one digit. No special-character requirement has been specified. Enforce all four requirements in the generator. Do not reuse passwords between candidates, include passwords in logs, or retain plaintext passwords in Joomla records after they have been sent.
 - **Data protection:** Store only the candidate and examination data needed for the service, restrict administrator access and define appropriate retention periods. Obtain and record explicit consent before publishing personal details in the public certified-user directory; provide a process for correcting or removing public profile information where appropriate.
 - **Public/private separation:** Never expose email addresses, payment data, internal identifiers, examination scores or Holopin claim URLs in public directory pages or public APIs.
 - **Holopin issuance:** Issue a badge only for a final passing result, store the returned coupon/claim reference securely, and prevent duplicate issuance when events are retried.
@@ -406,8 +406,7 @@ An administrator view should make it possible to find a candidate and see their 
 - Which six languages are offered, and what are their corresponding Synap examination IDs?
 - Does the Synap account have access to the required API version, candidate management, attempt creation and webhooks?
 - Does the candidate registration POST response include the generated attempt details needed to construct the candidate-specific examination link, as Synap has advised, or is a follow-up GET required? This advice has not yet been verified in a test.
-- What is the current password policy enforced by the production Synap portal, including minimum length and required character classes, so Joomla's password generator can enforce it exactly?
-- Does Synap apply the random-question configuration independently to every attempt created through the API?
+- - Does Synap apply the random-question configuration independently to every attempt created through the API?
 - What are Synap's webhook retry policy, timeout expectations and delivery guarantees? Are there any additional recommended controls beyond HTTP Basic Authentication?
 - Does Synap always send a submission notification before a result-release notification, including when no proctoring review is required?
 - Which Synap administrator roles and actions are required to review a proctoring flag, finalise marks and release results?
@@ -442,7 +441,7 @@ The following findings were verified against the live Synap v3 API and webhook c
 - Adding the candidate to the relevant student user group caused Synap to generate an attempt automatically. The attempt's registration method was `userGroup`.
 - In the earlier group-based test, attempts could be located with `GET /attempts?filter={"owner":"<synapUserId>"}` and retrieved individually with `GET /attempts/{attemptId}`. An unfiltered `GET /attempts?filter={}` returned a validation error because the owner filter was required in this test. This remains a tested fallback/reference for that earlier flow; it does not establish that the revised direct-registration workflow needs a GET request.
 - The candidate-specific exam URL observed and successfully opened in a browser was `https://<portal-host>/exam-hall/{attemptId}`. The portal host and attempt ID must be taken from the configured account and API response; do not hard-code the test portal or attempt.
-- The password policy rejected a test password that did not include the required character classes. The observed policy required at least eight characters, including uppercase, lowercase and a digit. The agreed candidate-access approach is for Joomla to generate a unique password for each candidate and email it with the candidate's unique exam link. Confirm the production account's current policy and make the generator enforce it rather than relying solely on the observed test requirements.
+- Synap has confirmed that passwords must contain at least eight characters, including at least one uppercase letter, one lowercase letter and one digit. No special-character requirement has been specified. The agreed candidate-access approach is for Joomla to generate a unique password for each candidate and email it with the candidate's unique exam link; the generator must enforce these requirements.
 
 ### Webhook configuration and receiver
 
@@ -540,5 +539,4 @@ The live tests establish that the two event types can be delivered to one Basic-
 - Whether webhook deliveries include a unique event ID or other deduplication identifier in addition to `meta.timestamp`.
 - Whether the production portal uses the same payload fields and event names.
 - The correct production user-group and examination mapping for all six languages.
-- The current production Synap password policy, including minimum length and required character classes, so Joomla's password generator can enforce it exactly.
-- Behaviour under duplicate, delayed and out-of-order webhook deliveries.
+- - Behaviour under duplicate, delayed and out-of-order webhook deliveries.
