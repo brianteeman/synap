@@ -23,7 +23,7 @@ It also opens up the possibility of recording the candidate's certification in t
 
 ## 3. Registration and payment
 
-Registration and payment will be handled using RSForm!Pro and Stripe.
+Exam products, checkout, orders, pricing and voucher coupons will be managed using J2Commerce, with Stripe handling payment processing.
 
 Candidates can purchase an exam directly, or redeem a voucher supplied by an organisation that has purchased exams in bulk.
 
@@ -81,7 +81,7 @@ The complete candidate journey is:
 
 1. Candidate visits certification.joomla.org.
 2. Candidate registers using their Joomla Identity account.
-3. Candidate purchases an exam or redeems an organisation's voucher.
+3. Candidate selects and purchases an exam through J2Commerce, or redeems an organisation's voucher.
 4. Joomla creates the candidate and their exam attempt in Synap.
 5. Joomla emails the candidate their exam access details.
 6. Candidate takes the exam on the branded Joomla Synap portal.
@@ -96,10 +96,10 @@ The complete candidate journey is:
 |---|---|
 | certification.joomla.org | Public certification website, registration, exam sales and certified-user directory |
 | Joomla Identity | Candidate authentication and identity |
-| RSForm!Pro | Registration and purchase forms |
+| J2Commerce | Exam products, checkout, orders, pricing and voucher coupons |
 | Stripe | Payment processing |
 | Joomla | Orchestration of registration, exam creation, emails, results and certification records |
 | Synap | Examination delivery, marking and result notifications |
 | Holopin | Personalised digital certification badges |
 
-The intention is to keep the candidate experience centred on Joomla. Synap provides the examination platform, Stripe handles payments and Holopin provides the digital badge, while Joomla remains responsible for managing the overall certification process.
+The intention is to keep the candidate experience centred on Joomla. J2Commerce manages exam products, checkout, orders and voucher coupons; Stripe handles payments; Synap provides the examination platform; and Holopin provides the digital badge. Joomla remains responsible for orchestrating the overall certification process.
