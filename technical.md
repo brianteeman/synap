@@ -149,39 +149,22 @@ Joomla must, of course, retain the organisation purchase and voucher records int
 
 ## Candidate password and account-access workflow
 
-A candidate needs a Synap account password to sign in and open their candidate-specific examination link. The password workflow must be agreed before the production registration process and candidate emails are implemented.
+**Agreed decision:** Joomla will generate a password for each candidate's Synap account and send it to the candidate together with their unique, personalised exam link. This is the selected approach for the integration; we are not asking candidates to choose a password in RSForm!Pro or relying on a password-setup/reset link.
 
-Three approaches have been considered:
+The password must meet the password policy enforced by Synap. During the previous API testing, Synap rejected a password that did not contain the required character classes. The observed policy required:
 
-### Option 1: Generate a password and send it to the candidate
+- At least eight characters.
+- At least one uppercase letter.
+- At least one lowercase letter.
+- At least one digit.
 
-After confirmed payment, Joomla generates a strong random password and includes it with the candidate's examination link in an email.
+These are the requirements observed in the test account. Confirm the current production portal policy before implementation, as it may differ. Joomla's password generator must enforce the full current Synap policy, not merely assume that the test requirements will always apply.
 
-This is straightforward to implement and avoids asking the candidate to choose another password during checkout. However, sending a working password by email is not ideal: the password may remain in mailboxes, forwarded messages or other email systems, and the candidate must retain it for future access. This should not be the preferred approach unless Synap cannot support a safer setup process and the security implications are explicitly accepted.
+Joomla must generate a strong, unpredictable and unique password for every candidate. Do not use a shared or fixed password, and do not reuse passwords between candidates. Include the generated password in the Joomla email alongside the candidate's unique exam link and any necessary access instructions.
 
-### Option 2: Ask the candidate to choose a password in RSForm!Pro
+The password is a credential, so handle it carefully: do not include it in application logs, debug output, public pages or routine registration records. Avoid retaining the plaintext password after it has been sent. The Synap account-creation request must receive the generated password securely.
 
-The candidate enters a password as part of the Joomla registration form. Joomla passes that password to Synap when creating the account.
-
-This lets the candidate choose a password they can remember and avoids sending a working password by email. However, it means handling a password in the RSForm!Pro submission process. The implementation would have to ensure that the password is never retained in form submissions, email notifications, logs, exports or other stored submission data, and is transmitted securely to Synap. This adds avoidable security and data-handling risks to the purchase form.
-
-### Option 3: Generate a password initially, then let the candidate set their own
-
-After confirmed payment, Joomla generates a strong random password and uses it to create the Synap account. Joomla then obtains a password-setup or password-reset link and emails the candidate a link to choose their own Synap password. The candidate can subsequently use that password with the exam link and for future access.
-
-This is the preferred approach, provided Synap supports it through an API operation or another supported mechanism. It avoids collecting a password in RSForm!Pro and avoids sending a working password to the candidate. The generated password is only an initial credential and should not be disclosed to the candidate.
-
-### Question to ask Synap
-
-Before choosing Option 3, confirm the supported password-setup workflow with Synap. The specific question is:
-
-> When an external integration creates a new candidate using `POST /v3/user-registrations` and supplies an initial password, is there a v3 API endpoint or supported operation that allows the integration to generate or retrieve a one-time password-setup/password-reset URL for that user?
->
-> Ideally, we want Joomla to send all candidate emails itself. Can the API return a setup URL without Synap sending its own password-reset email, so that Joomla can include the URL in its own email? If this is supported, please provide the exact endpoint, request and response fields, required permissions, URL expiry and whether the link is single-use. If it is not supported, what is the recommended way for an externally registered candidate to set their own password before accessing an exam?
-
-Until Synap answers this question, the password workflow remains an open implementation decision. Do not add a password field to RSForm!Pro or finalise the candidate access email on the assumption that a password-setup endpoint exists.
-
-Regardless of the chosen approach, passwords must not be stored in Joomla registration records, included in logs, or exposed in public pages. Synap remains responsible for authenticating the candidate; Joomla should retain only the identifiers and status information needed to coordinate registration and exam access.
+The earlier API test used `welcomeEmailDisabled: true` so that candidate communications could be handled by Joomla. Confirm whether that setting applies to the account-creation request used alongside direct exam enrolment, and ensure Synap does not send a duplicate welcome email.
 
 ## Examination attempts and random questions
 
@@ -191,7 +174,7 @@ There is one Synap examination per language. Joomla does not need separate Synap
 
 Every successful purchase results in a new examination attempt against the Synap examination corresponding to the language selected for that purchase. Synap is responsible for applying its random-question configuration to the attempt.
 
-**Behaviour verified in the standalone API test:** registering a candidate through `POST /v3/user-registrations` with the appropriate `userGroups` relationship caused Synap to generate an attempt automatically. The returned attempt identified its registration method as `userGroup`. The integration should therefore use the group configured for the selected examination and retrieve the generated attempt for that candidate. The exact production user-group mapping for each of the six language examinations still needs to be configured and verified.
+**Historical behaviour verified in the standalone API test:** registering a candidate through `POST /v3/user-registrations` with a `userGroups` relationship caused Synap to generate an attempt automatically, and the attempt identified its registration method as `userGroup`. This was the previous group-based approach and is no longer the agreed registration method. The current decision is to register candidates directly for the selected examination through `POST /v3/exam-enrolments`; the exact request schema and attempt retrieval process still need to be tested and confirmed.
 
 The test also confirmed that attempts can be listed with `GET /v3/attempts` using an `owner` filter, and retrieved individually with `GET /v3/attempts/{attemptId}`. The integration must verify that each paid registration produces one fresh attempt and that a retake does not reopen a previously completed attempt.
 
@@ -556,5 +539,5 @@ The live tests establish that the two event types can be delivered to one Basic-
 - Whether webhook deliveries include a unique event ID or other deduplication identifier in addition to `meta.timestamp`.
 - Whether the production portal uses the same payload fields and event names.
 - The correct production user-group and examination mapping for all six languages.
-- The supported candidate password-setup/reset-link API operation, if available.
+- The current production Synap password policy, including minimum length and required character classes, so Joomla's password generator can enforce it exactly.
 - Behaviour under duplicate, delayed and out-of-order webhook deliveries.
